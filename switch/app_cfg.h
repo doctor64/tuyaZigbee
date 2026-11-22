@@ -114,6 +114,15 @@ extern "C" {
 #define POLL_CTL_DEFAULT_FAST_POLL_INTERVAL         0x28    // 10 sec
 
 #define POLL_CTL_DEFAULT_BATTERY_CHECK_INTERVAL     5000    // 5s, in milliseconds
+
+/*
+ * Range for the writable battery check interval (poll control attr 0x6400).
+ * 0 ms makes the timer event expire on every loop iteration and the device
+ * never sleeps again; very large values overflow the timer tick math.
+ */
+#define POLL_CTL_BATTERY_CHECK_INTERVAL_MIN         POLL_CTL_DEFAULT_BATTERY_CHECK_INTERVAL
+#define POLL_CTL_BATTERY_CHECK_INTERVAL_MAX         (24 * 60 * 60 * 1000)   // 24 h
+
 /**********************************************************************
  * Stack configuration
  */

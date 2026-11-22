@@ -915,25 +915,39 @@ void reportAction(u8 action)
 }
 
 
+/*
+ * Attribute 0x6400 is writable by the coordinator, so clamp it before it
+ * reaches the timer. The clamped value is stored back into the attribute so a
+ * read returns the interval that is actually used.
+ */
+static void tuyaSwitch_zclBatteryRateClamp(zcl_pollCtrlAttr_t *pPollCtrlAttr)
+{
+	if(pPollCtrlAttr->chkBattInterval < POLL_CTL_BATTERY_CHECK_INTERVAL_MIN){
+		printf("Battery check interval %d ms too small, using %d ms\n",
+				(int)pPollCtrlAttr->chkBattInterval, POLL_CTL_BATTERY_CHECK_INTERVAL_MIN);
+		pPollCtrlAttr->chkBattInterval = POLL_CTL_BATTERY_CHECK_INTERVAL_MIN;
+	}else if(pPollCtrlAttr->chkBattInterval > POLL_CTL_BATTERY_CHECK_INTERVAL_MAX){
+		printf("Battery check interval %d ms too big, using %d ms\n",
+				(int)pPollCtrlAttr->chkBattInterval, POLL_CTL_BATTERY_CHECK_INTERVAL_MAX);
+		pPollCtrlAttr->chkBattInterval = POLL_CTL_BATTERY_CHECK_INTERVAL_MAX;
+	}
+}
+
 void tuyaSwitch_zclBatterySensorRate(void)
 {
-	printf("tuyaSwitch_zclLightBatteryRate\n");
-	//if(zb_bindingTblSearched(ZCL_CLUSTER_GEN_POLL_CONTROL, CONTACT_SENSOR_ENDPOINT)){
-		zcl_pollCtrlAttr_t *pPollCtrlAttr = zcl_pollCtrlAttrGet();
+	zcl_pollCtrlAttr_t *pPollCtrlAttr = zcl_pollCtrlAttrGet();
 
-		// if battery check timer already running, stop it
-		if (g_switchAppCtx.timerBattEvt){
-			printf("Cancel light sensor timer\n");
-			TL_ZB_TIMER_CANCEL(&g_switchAppCtx.timerBattEvt);
-		}
+	tuyaSwitch_zclBatteryRateClamp(pPollCtrlAttr);
 
+	// if battery check timer already running, stop it
+	if (g_switchAppCtx.timerBattEvt){
+		TL_ZB_TIMER_CANCEL(&g_switchAppCtx.timerBattEvt);
+	}
 
-		if(!g_switchAppCtx.timerBattEvt){
-			printf("tuyaSwitch_zclLightBatteryRate time 0x%x %x 1/4 s\n", (u16)((pPollCtrlAttr->chkBattInterval &0xffff0000)>>16), (u16)(pPollCtrlAttr->chkBattInterval&0xffff));
-			g_switchAppCtx.timerBattEvt = TL_ZB_TIMER_SCHEDULE(battVoltageCb, NULL, pPollCtrlAttr->chkBattInterval);
-
-		}
-//	}
+	if(!g_switchAppCtx.timerBattEvt){
+		printf("battery check every %d ms\n", (int)pPollCtrlAttr->chkBattInterval);
+		g_switchAppCtx.timerBattEvt = TL_ZB_TIMER_SCHEDULE(battVoltageCb, NULL, pPollCtrlAttr->chkBattInterval);
+	}
 }
 
 #endif  /* __PROJECT_TL_SWITCH__ */

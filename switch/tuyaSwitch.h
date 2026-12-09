@@ -123,8 +123,6 @@ typedef struct{
 	u16	shortPollInterval;
 	u16	fastPollTimeout;
 	u16	fastPollTimeoutMax;
-
-	u32 chkBattInterval;
 }zcl_pollCtrlAttr_t;
 
 /**********************************************************************
@@ -162,6 +160,8 @@ void tuyaSwitch_zclCheckInStart(void);
 void tuyaSwitch_zclBatterySensorRate(void);
 void reportAction(u8 action);
 status_t tuyaSwitch_multistateInputCb(zclIncomingAddrInfo_t *pAddrInfo, u8 cmdId, void *cmdPayload);
+status_t tuyaSwitch_deviceConfigCb(zclIncomingAddrInfo_t *pAddrInfo, u8 cmdId, void *cmdPayload);
+void tuyaSwitch_deviceConfigApply(void);
 
 void tuyaSwitch_leaveCnfHandler(nlme_leave_cnf_t *pLeaveCnf);
 void tuyaSwitch_leaveIndHandler(nlme_leave_ind_t *pLeaveInd);

@@ -36,7 +36,7 @@
 
 #include "tuyaSwitch.h"
 
-#include "zcl_sensorControl.h"
+#include "zcl_deviceConfig.h"
 #include "general/zcl_multistate_input.h"
 #include "timestamp.h"
 
@@ -68,6 +68,9 @@ const u16 tuyaSwitch_inClusterList[] =
 #endif
 #ifdef ZCL_MULTISTATE_INPUT
 	ZCL_CLUSTER_GEN_MULTISTATE_INPUT_BASIC,
+#endif
+#if ZCL_DEVICE_CONFIG_SUPPORT
+	ZCL_CLUSTER_DEVICE_CONFIG,
 #endif
 };
 
@@ -202,8 +205,6 @@ zcl_pollCtrlAttr_t g_zcl_pollCtrlAttrs =
 	.chkInIntervalMin		= 0x00,
 	.longPollIntervalMin	= 0x00,
 	.fastPollTimeoutMax		= 0x00,
-
-	.chkBattInterval        = POLL_CTL_DEFAULT_BATTERY_CHECK_INTERVAL, // 5000 ms
 };
 
 const zclAttrInfo_t pollCtrl_attrTbl[] =
@@ -215,8 +216,6 @@ const zclAttrInfo_t pollCtrl_attrTbl[] =
 	{ ZCL_ATTRID_CHK_IN_INTERVAL_MIN, 	ZCL_DATA_TYPE_UINT32, ACCESS_CONTROL_READ, 						  (u8*)&g_zcl_pollCtrlAttrs.chkInIntervalMin},
 	{ ZCL_ATTRID_LONG_POLL_INTERVAL_MIN,ZCL_DATA_TYPE_UINT32, ACCESS_CONTROL_READ, 						  (u8*)&g_zcl_pollCtrlAttrs.longPollIntervalMin },
 	{ ZCL_ATTRID_FAST_POLL_TIMEOUT_MAX, ZCL_DATA_TYPE_UINT16, ACCESS_CONTROL_READ, 						  (u8*)&g_zcl_pollCtrlAttrs.fastPollTimeoutMax},
-
-    { ZCL_ATTRID_SC_BATTERY_VOLTAGE_RATE, ZCL_DATA_TYPE_UINT32, ACCESS_CONTROL_READ | ACCESS_CONTROL_WRITE, (u8*)&g_zcl_pollCtrlAttrs.chkBattInterval},
 
 	{ ZCL_ATTRID_GLOBAL_CLUSTER_REVISION, ZCL_DATA_TYPE_UINT16,  ACCESS_CONTROL_READ,  					  (u8*)&zcl_attr_global_clusterRevision},
 };
@@ -265,6 +264,9 @@ const zcl_specClusterInfo_t g_tuyaSwitchClusterList[] =
 #endif
 #ifdef ZCL_MULTISTATE_INPUT
 	{ZCL_CLUSTER_GEN_MULTISTATE_INPUT_BASIC, MANUFACTURER_CODE_NONE, ZCL_MULTISTATEINPUT_ATTR_NUM, multistateInput_attrTbl, zcl_multistate_input_register, tuyaSwitch_multistateInputCb},
+#endif
+#if ZCL_DEVICE_CONFIG_SUPPORT
+	{ZCL_CLUSTER_DEVICE_CONFIG,		MANUFACTURER_CODE_NONE,	ZCL_DEVICECONFIG_ATTR_NUM,	deviceConfig_attrTbl,	zcl_deviceConfig_register,	tuyaSwitch_deviceConfigCb},
 #endif
 };
 

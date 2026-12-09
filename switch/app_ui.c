@@ -35,6 +35,7 @@
 #include "tuyaSwitch.h"
 #include "app_ui.h"
 #include "buttons.h"
+#include "zcl_deviceConfig.h"
 
 /* Detection timestamp of the most recently queued keyboard event. */
 extern u32 kb_event_time;
@@ -81,6 +82,20 @@ void light_init(void)
 	//printf("Light Init\n");
     led_off(LED1);
 
+}
+
+/*
+ * The device config cluster can disable the LED feedback for the SW1 user
+ * actions. NET button feedback and the identify blink stay enabled: they
+ * report network/commissioning state rather than button action feedback.
+ */
+static bool buttonLedFeedbackEnabled(void)
+{
+#if ZCL_DEVICE_CONFIG_SUPPORT
+    return (g_zcl_deviceConfigAttrs.flags & DEVICE_CONFIG_FLAG_LED_FEEDBACK) != 0;
+#else
+    return TRUE;
+#endif
 }
 
 s32 zclLightTimerCb(void *arg)
@@ -328,7 +343,9 @@ void buttonLongPress(u8 button) {
     if(button != VK_NET) {
         // Other buttons show fast blink while the long press is active.
         light_blink_stop();
-        light_blink_start(255, BUTTON_LED_LONG_ON_TIME, BUTTON_LED_LONG_OFF_TIME);
+        if(buttonLedFeedbackEnabled()){
+            light_blink_start(255, BUTTON_LED_LONG_ON_TIME, BUTTON_LED_LONG_OFF_TIME);
+        }
     }
 
     if(button == VK_NET) {
@@ -395,8 +412,11 @@ void buttonClick(u8 button, u8 count) {
 
     if (count >= 1 && count <= 3) {
         // Any button blinks once, twice or three times after click detection.
+        // NET feedback is always shown, SW1 feedback follows the device config.
         light_blink_stop();
-        light_blink_start(count, BUTTON_LED_CLICK_ON_TIME, BUTTON_LED_CLICK_OFF_TIME);
+        if((button == VK_NET) || buttonLedFeedbackEnabled()){
+            light_blink_start(count, BUTTON_LED_CLICK_ON_TIME, BUTTON_LED_CLICK_OFF_TIME);
+        }
     }
     //light_blink_stop();
 }
@@ -405,7 +425,7 @@ void buttonPressed(u8 button) {
     printf("Pressed button:%d\n", button);
     light_blink_stop();
     if(button == VK_NET) {
-        // NET starts blinking immediately while pressed.
+        // NET starts blinking immediately while pressed, always.
         light_blink_start(255, BUTTON_LED_NET_ON_TIME, BUTTON_LED_NET_OFF_TIME);
     }
 }

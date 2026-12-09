@@ -93,6 +93,8 @@ extern "C" {
 #define ZCL_OTA_SUPPORT								1
 #define ZCL_POWER_CFG_SUPPORT                       1
 #define ZCL_POLL_CTRL_SUPPORT						1
+/* Custom DocLab device config cluster (0x6464), see common/zcl_deviceConfig.h. */
+#define ZCL_DEVICE_CONFIG_SUPPORT					1
 //workaround for SDK bug
 //#define ZCL_MULTISTATE_INPUT_SUPPORT                1
 #define ZCL_MULTISTATE_INPUT                1
@@ -112,16 +114,6 @@ extern "C" {
 #define POLL_CTL_DEFAULT_LONG_POLL_INTERVAL         0x14    // 5 sec
 #define POLL_CTL_DEFAULT_SHORT_POLL_INTERVAL        0x02    // 2 qs = 0.5 sec
 #define POLL_CTL_DEFAULT_FAST_POLL_INTERVAL         0x28    // 10 sec
-
-#define POLL_CTL_DEFAULT_BATTERY_CHECK_INTERVAL     5000    // 5s, in milliseconds
-
-/*
- * Range for the writable battery check interval (poll control attr 0x6400).
- * 0 ms makes the timer event expire on every loop iteration and the device
- * never sleeps again; very large values overflow the timer tick math.
- */
-#define POLL_CTL_BATTERY_CHECK_INTERVAL_MIN         POLL_CTL_DEFAULT_BATTERY_CHECK_INTERVAL
-#define POLL_CTL_BATTERY_CHECK_INTERVAL_MAX         (24 * 60 * 60 * 1000)   // 24 h
 
 /**********************************************************************
  * Stack configuration

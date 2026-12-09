@@ -49,7 +49,11 @@ Converters use `export default` and `import` syntax. They do not use the removed
   - `long_poll_rate`
   - `short_poll_rate`
   - `fast_poll_timeout`
-  - `battery_check_rate` (custom attribute `0x6400`)
+- Device Config settings (custom cluster `0x6464`):
+  - `battery_check_rate` (attribute `0x0001`, delay between battery checks in ms)
+  - `led_feedback` (attribute `0x0000` bit 0, blink the LED on SW1 button actions)
+- `configure` writes the 5000 ms default `battery_check_rate` and enables `led_feedback`.
+- `led_feedback` only affects SW1 action feedback; Net Key feedback and Identify always blink.
 - OTA updates (`ota: true`)
 
 ### Light (`Fixed_TS0501B`)

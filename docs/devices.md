@@ -76,13 +76,31 @@ LED feedback:
 - SW1 long press: 100 ms on / 100 ms off.
 - Click confirmation: one, two or three 250 ms on/off blinks, starting after the 250 ms detection window.
 - SW1 has no LED while pressed before the long-press threshold.
+- SW1 action feedback can be disabled from zigbee2mqtt with `led_feedback`; Net Key feedback and Identify always blink.
+
+### Device configuration
+
+The switch exposes a custom **device config** cluster: ID `0x6464`, server side,
+endpoint 1 (`common/zcl_deviceConfig.*`). Values are stored in NV and survive a
+battery change.
+
+| Attribute | ID | Type | Access | Default | Description |
+|---|---|---|---|---|---|
+| Flags | `0x0000` | bitmap32 | read/write | `0x0001` | Bit 0 (`0x0001`) enables LED feedback for SW1 clicks and long presses. Reserved bits should be written as 0. |
+| Battery check interval | `0x0001` | uint32 | read/write | `5000` ms | How often the battery is sampled. Clamped to 5 s … 24 h; the clamped value is written back, so a read returns the interval actually in use. |
+
+The non-standard `genPollCtrl` attribute `0x6400` was removed; the Poll Control
+cluster now exposes only standard attributes. The zigbee2mqtt converter maps
+`battery_check_rate` and `led_feedback` to this cluster and enables LED feedback
+during `configure`.
 
 ### Features and improvements
 - Binding
 - Short press on button send toggle command (switch binded light on/off)
 - Long press on button send move command, so light brightness a changed. Direction is switched on next press
 - Double click on button steps brightness; triple click reports the action
-- LED feedback for clicks and long presses
+- LED feedback for clicks and long presses (can be disabled from zigbee2mqtt)
+- Configurable battery check interval through the device config cluster
 - Short press on Net Key button send report with battery status
 - OTA updates
 - OTA update from Tuya firmware

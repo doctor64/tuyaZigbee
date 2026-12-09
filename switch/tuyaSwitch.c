@@ -36,6 +36,7 @@
 #include "ota.h"
 #include "tuyaSwitch.h"
 #include "app_ui.h"
+#include "zcl_deviceConfig.h"
 #if ZBHCI_EN
 #include "zbhci.h"
 #endif
@@ -196,7 +197,12 @@ void user_app_init(void)
 #endif
     // battery monitor
     g_switchAppCtx.timerBattEvt = NULL;
+#if ZCL_DEVICE_CONFIG_SUPPORT
+	// restore the config cluster values and schedule the battery timer
+	zcl_deviceConfig_init(tuyaSwitch_deviceConfigApply);
+#else
 	tuyaSwitch_zclBatterySensorRate();
+#endif
     //TL_ZB_TIMER_SCHEDULE(battVoltageCb, NULL, 5000);
 }
 

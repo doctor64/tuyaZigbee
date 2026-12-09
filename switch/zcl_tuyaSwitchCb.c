@@ -36,7 +36,7 @@
 #include "tuyaSwitch.h"
 #include "app_ui.h"
 
-#include "zcl_sensorControl.h"
+#include "zcl_deviceConfig.h"
 #include "general/zcl_multistate_input.h"
 
 /**********************************************************************
@@ -175,6 +175,14 @@ static void tuyaSwitch_zclWriteRspCmd(u16 clusterId, zclWriteRspCmd_t *pWriteRsp
  */
 static void tuyaSwitch_zclWriteReqCmd(u16 clusterId, zclWriteCmd_t *pWriteReqCmd)
 {
+#if ZCL_DEVICE_CONFIG_SUPPORT
+	if(clusterId == ZCL_CLUSTER_DEVICE_CONFIG){
+		// Attribute values are already written, so apply and persist them.
+		zcl_deviceConfig_apply();
+		zcl_deviceConfig_nvSave();
+		return;
+	}
+#endif
 #ifdef ZCL_POLL_CTRL
 	u8 numAttr = pWriteReqCmd->numAttr;
 	zclWriteRec_t *attr = pWriteReqCmd->attrList;
@@ -185,10 +193,6 @@ static void tuyaSwitch_zclWriteReqCmd(u16 clusterId, zclWriteCmd_t *pWriteReqCmd
 				tuyaSwitch_zclCheckInStart();
 				return;
 			}
-			if(attr[i].attrID == ZCL_ATTRID_SC_BATTERY_VOLTAGE_RATE){
-				tuyaSwitch_zclBatterySensorRate();
-				return;
-			}			
 		}
 	}
 #endif
@@ -877,6 +881,47 @@ status_t tuyaSwitch_multistateInputCb(zclIncomingAddrInfo_t *pAddrInfo, u8 cmdId
 	return ZCL_STA_SUCCESS;
 }
 
+#if ZCL_DEVICE_CONFIG_SUPPORT
+/*********************************************************************
+ * @fn      tuyaSwitch_deviceConfigCb
+ *
+ * @brief   Handler for the custom device config cluster. Attribute
+ *          writes are applied by tuyaSwitch_zclWriteReqCmd().
+ *
+ * @param   pAddrInfo
+ * @param   cmdId
+ * @param   cmdPayload
+ *
+ * @return  status_t
+ */
+status_t tuyaSwitch_deviceConfigCb(zclIncomingAddrInfo_t *pAddrInfo, u8 cmdId, void *cmdPayload)
+{
+	return ZCL_STA_SUCCESS;
+}
+
+/*********************************************************************
+ * @fn      tuyaSwitch_deviceConfigApply
+ *
+ * @brief   Push the device config cluster values into the switch: mirror
+ *          the battery check interval into the legacy poll control
+ *          attribute, reschedule the battery timer and stop the LED
+ *          feedback when it is disabled.
+ *
+ * @param   None
+ *
+ * @return  None
+ */
+void tuyaSwitch_deviceConfigApply(void)
+{
+	tuyaSwitch_zclBatterySensorRate();
+
+	if(!(g_zcl_deviceConfigAttrs.flags & DEVICE_CONFIG_FLAG_LED_FEEDBACK)){
+		light_blink_stop();
+		light_off();
+	}
+}
+#endif
+
 /*********************************************************************
  * @fn      reportAction
  *
@@ -916,28 +961,12 @@ void reportAction(u8 action)
 
 
 /*
- * Attribute 0x6400 is writable by the coordinator, so clamp it before it
- * reaches the timer. The clamped value is stored back into the attribute so a
- * read returns the interval that is actually used.
+ * Schedule the battery check from the device config cluster value. The value
+ * is clamped by zcl_deviceConfig_apply() before it reaches this point.
  */
-static void tuyaSwitch_zclBatteryRateClamp(zcl_pollCtrlAttr_t *pPollCtrlAttr)
-{
-	if(pPollCtrlAttr->chkBattInterval < POLL_CTL_BATTERY_CHECK_INTERVAL_MIN){
-		printf("Battery check interval %d ms too small, using %d ms\n",
-				(int)pPollCtrlAttr->chkBattInterval, POLL_CTL_BATTERY_CHECK_INTERVAL_MIN);
-		pPollCtrlAttr->chkBattInterval = POLL_CTL_BATTERY_CHECK_INTERVAL_MIN;
-	}else if(pPollCtrlAttr->chkBattInterval > POLL_CTL_BATTERY_CHECK_INTERVAL_MAX){
-		printf("Battery check interval %d ms too big, using %d ms\n",
-				(int)pPollCtrlAttr->chkBattInterval, POLL_CTL_BATTERY_CHECK_INTERVAL_MAX);
-		pPollCtrlAttr->chkBattInterval = POLL_CTL_BATTERY_CHECK_INTERVAL_MAX;
-	}
-}
-
 void tuyaSwitch_zclBatterySensorRate(void)
 {
-	zcl_pollCtrlAttr_t *pPollCtrlAttr = zcl_pollCtrlAttrGet();
-
-	tuyaSwitch_zclBatteryRateClamp(pPollCtrlAttr);
+	u32 interval = g_zcl_deviceConfigAttrs.battCheckInterval;
 
 	// if battery check timer already running, stop it
 	if (g_switchAppCtx.timerBattEvt){
@@ -945,8 +974,8 @@ void tuyaSwitch_zclBatterySensorRate(void)
 	}
 
 	if(!g_switchAppCtx.timerBattEvt){
-		printf("battery check every %d ms\n", (int)pPollCtrlAttr->chkBattInterval);
-		g_switchAppCtx.timerBattEvt = TL_ZB_TIMER_SCHEDULE(battVoltageCb, NULL, pPollCtrlAttr->chkBattInterval);
+		printf("battery check every %d ms\n", (int)interval);
+		g_switchAppCtx.timerBattEvt = TL_ZB_TIMER_SCHEDULE(battVoltageCb, NULL, interval);
 	}
 }
 
